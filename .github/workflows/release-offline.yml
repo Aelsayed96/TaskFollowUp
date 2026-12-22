@@ -1,0 +1,65 @@
+name: Build & Publish Offline Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag name (e.g. v2.2-offline)'
+        required: true
+        default: 'v2.2-offline'
+
+permissions:
+  contents: write
+
+jobs:
+  release-offline:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci || npm install
+
+      - name: Build production bundle
+        run: npm run build
+
+      - name: Package TaskFollowUp-Offline.zip
+        run: |
+          mkdir -p staging/TaskFollowUp
+          cp -r dist staging/TaskFollowUp/
+          cp -r server staging/TaskFollowUp/
+          mkdir -p staging/TaskFollowUp/public
+          cp public/backup.json staging/TaskFollowUp/public/
+          cp Start-TaskFollowUp.bat OFFLINE_SETUP.md package.json staging/TaskFollowUp/
+          (cd staging && zip -r ../TaskFollowUp-Offline.zip TaskFollowUp)
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG_NAME: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+        run: |
+          gh release create "$TAG_NAME" TaskFollowUp-Offline.zip \
+            --title "TaskFollowUp $TAG_NAME — Offline Local Git Edition" \
+            --notes "## Ready-to-Run Offline Package (No \`npm install\` or \`npm run build\` Required)
+
+          ### What's Inside \`TaskFollowUp-Offline.zip\`
+          - Pre-built production app (\`dist/\`)
+          - Zero-dependency local Git & folder server (\`server/localBridge.mjs\`)
+          - One-click Windows launcher (\`Start-TaskFollowUp.bat\`)
+          - Offline PC installation guide (\`OFFLINE_SETUP.md\`)
+
+          ### First-Time Offline PC Setup
+          1. Install **Node.js LTS** (v20/v22) and **Git for Windows** on the offline PC.
+          2. Extract \`TaskFollowUp-Offline.zip\` anywhere on the PC.
+          3. Double-click **\`Start-TaskFollowUp.bat\`** (or run \`node server\\localBridge.mjs\` and open \`http://127.0.0.1:4173\`)." || \
+          gh release upload "$TAG_NAME" TaskFollowUp-Offline.zip --clobber
