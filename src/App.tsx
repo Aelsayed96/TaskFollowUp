@@ -7,6 +7,7 @@ import { GitHubSyncModal } from './components/GitHubSyncModal';
 import { TaskModal } from './components/TaskModal';
 import { TaskDetailPanel } from './components/TaskDetailPanel';
 import { ProjectModal } from './components/ProjectModal';
+import { ProjectGitDrawer } from './components/ProjectGitDrawer';
 import { SampleLotModal } from './components/SampleLotModal';
 import { VerificationModal } from './components/VerificationModal';
 import { TasksView } from './views/TasksView';
@@ -30,6 +31,7 @@ const Shell: React.FC = () => {
   const [newTaskOpen, setNewTaskOpen] = useState(false);
   const [panelTaskId, setPanelTaskId] = useState<number | null>(null);
   const [projModal, setProjModal] = useState<{ open: boolean; item: ProjectItem | null }>({ open: false, item: null });
+  const [gitProjectId, setGitProjectId] = useState<number | null>(null);
   const [lotModal, setLotModal] = useState<{ open: boolean; item: SampleLotItem | null }>({ open: false, item: null });
   const [vfModal, setVfModal] = useState<{ open: boolean; item: VerificationItem | null }>({ open: false, item: null });
 
@@ -52,6 +54,7 @@ const Shell: React.FC = () => {
             <ProjectsView
               onNewProject={() => setProjModal({ open: true, item: null })}
               onEditProject={(p) => setProjModal({ open: true, item: p })}
+              onOpenGit={(p) => setGitProjectId(p.id)}
             />
           )}
           {activeTab === 'samples' && (
@@ -78,6 +81,7 @@ const Shell: React.FC = () => {
       <TaskModal open={newTaskOpen} initial={null} onClose={() => setNewTaskOpen(false)} />
       <TaskDetailPanel taskId={panelTaskId} onClose={() => setPanelTaskId(null)} />
       <ProjectModal open={projModal.open} initial={projModal.item} onClose={() => setProjModal({ open: false, item: null })} />
+      <ProjectGitDrawer projectId={gitProjectId} onClose={() => setGitProjectId(null)} />
       <SampleLotModal open={lotModal.open} initial={lotModal.item} onClose={() => setLotModal({ open: false, item: null })} />
       <VerificationModal open={vfModal.open} initial={vfModal.item} onClose={() => setVfModal({ open: false, item: null })} />
       <GitHubSyncModal open={ghOpen} onClose={() => setGhOpen(false)} />

@@ -24,7 +24,7 @@ const EMPTY: Omit<ProjectItem, 'id'> = {
 };
 
 export const ProjectModal: React.FC<Props> = ({ open, initial, onClose }) => {
-  const { upsertProject, deleteProject } = useAppStore();
+  const { upsertProject, deleteProject, appSettings } = useAppStore();
   const [form, setForm] = useState<Omit<ProjectItem, 'id'> & { id?: number }>(EMPTY);
 
   useEffect(() => {
@@ -147,6 +147,48 @@ export const ProjectModal: React.FC<Props> = ({ open, initial, onClose }) => {
               className="mt-1 w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800"
             />
           </label>
+
+          {/* Local Folder & Program Section */}
+          <div className="pt-2 border-t border-slate-200 dark:border-slate-800 space-y-3">
+            <div className="text-xs font-semibold text-slate-700 dark:text-slate-200">
+              Local Folder, Program &amp; Offline Git
+            </div>
+            <label className="block">
+              <span className="text-xs font-medium text-slate-500">Project Folder Path (Local PC)</span>
+              <input
+                value={form.folderPath || ''}
+                onChange={(e) => setForm({ ...form, folderPath: e.target.value })}
+                placeholder="e.g. D:\Engineering\BLDC_StandFan"
+                className="mt-1 w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-mono text-xs"
+              />
+            </label>
+            <div className="grid grid-cols-2 gap-3">
+              <label className="block">
+                <span className="text-xs font-medium text-slate-500">Assigned Program</span>
+                <input
+                  list="modal-program-presets"
+                  value={form.programName || ''}
+                  onChange={(e) => setForm({ ...form, programName: e.target.value })}
+                  placeholder="e.g. ANSYS Maxwell, SolidWorks"
+                  className="mt-1 w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800"
+                />
+                <datalist id="modal-program-presets">
+                  {(appSettings.programs || []).map((pr) => (
+                    <option key={pr.name} value={pr.name} />
+                  ))}
+                </datalist>
+              </label>
+              <label className="block">
+                <span className="text-xs font-medium text-slate-500">Program .exe Override (Optional)</span>
+                <input
+                  value={form.programPath || ''}
+                  onChange={(e) => setForm({ ...form, programPath: e.target.value })}
+                  placeholder="Uses Settings path if blank"
+                  className="mt-1 w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-mono text-xs"
+                />
+              </label>
+            </div>
+          </div>
         </div>
 
         <div className="px-5 py-3.5 bg-slate-50 dark:bg-slate-800/60 border-t border-slate-200 dark:border-slate-800 flex items-center gap-2">

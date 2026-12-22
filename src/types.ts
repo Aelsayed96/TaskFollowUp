@@ -82,6 +82,14 @@ export interface TaskItem {
   customData?: Record<string, string | number>;
 }
 
+export interface ProjectVersionEntry {
+  version: string;
+  date: string;
+  message: string;
+  hash?: string;
+  files: string[];
+}
+
 export interface ProjectItem {
   id: number;
   name: string;
@@ -95,6 +103,13 @@ export interface ProjectItem {
   type?: string;
   platform?: string;
   priority?: TaskPriority | string;
+  // Local offline folder, program & Git version control
+  folderPath?: string;
+  programName?: string;
+  programPath?: string;
+  trackedFiles?: string[];
+  currentVersion?: string;
+  versionHistory?: ProjectVersionEntry[];
 }
 
 export interface SampleTeamDelivery {
@@ -152,6 +167,11 @@ export interface ReminderItem {
   ts: number;
 }
 
+export interface ProgramPreset {
+  name: string;
+  executablePath?: string;
+}
+
 export interface AppSettings {
   categories: string[];
   products: string[];
@@ -160,6 +180,7 @@ export interface AppSettings {
   teams: string[];
   persons: string[];
   itemColors: Record<string, string>;
+  programs?: ProgramPreset[];
 }
 
 export const DEFAULT_APP_SETTINGS: AppSettings = {
@@ -169,6 +190,16 @@ export const DEFAULT_APP_SETTINGS: AppSettings = {
   projectPhases: ['Concept', 'ES', 'PP', 'MP', 'Deployment'],
   teams: ['SHA TEAM', 'Motor R&D', 'Testing Lab', 'Quality', 'Production'],
   persons: ['Ahmed Elsayed', 'Mohamed Tarek'],
+  programs: [
+    { name: 'ANSYS Maxwell', executablePath: '' },
+    { name: 'SolidWorks', executablePath: '' },
+    { name: '3DEXPERIENCE', executablePath: '' },
+    { name: 'MATLAB', executablePath: '' },
+    { name: 'AutoCAD', executablePath: '' },
+    { name: 'Altium Designer', executablePath: '' },
+    { name: 'VS Code', executablePath: '' },
+    { name: 'Microsoft Excel', executablePath: '' },
+  ],
   itemColors: {
     'Motor Design': '#2563eb',
     'Motor Simulation': '#7c3aed',

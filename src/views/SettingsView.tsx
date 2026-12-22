@@ -1,6 +1,6 @@
 import React, { useRef, useState } from 'react';
-import { Download, Image as ImageIcon, Plus, RotateCcw, Trash2, Upload, X } from 'lucide-react';
-import type { AppSettings } from '../types';
+import { Cpu, Download, Image as ImageIcon, Plus, RotateCcw, Trash2, Upload, X } from 'lucide-react';
+import type { AppSettings, ProgramPreset } from '../types';
 import { useAppStore } from '../store/useAppStore';
 
 type ListKey = 'categories' | 'products' | 'projectTypes' | 'projectPhases' | 'teams' | 'persons';
@@ -18,6 +18,8 @@ export const SettingsView: React.FC = () => {
   const { appSettings, updateAppSettings, resetAppSettings, companyLogo, setCompanyLogo, notify } = useAppStore();
   const [inputs, setInputs] = useState<Record<string, string>>({});
   const [colors, setColors] = useState<Record<string, string>>({});
+  const [newProgName, setNewProgName] = useState('');
+  const [newProgExe, setNewProgExe] = useState('');
   const impRef = useRef<HTMLInputElement>(null);
   const logoRef = useRef<HTMLInputElement>(null);
 
@@ -221,6 +223,83 @@ export const SettingsView: React.FC = () => {
             </div>
           );
         })}
+      </div>
+
+      {/* Engineering Programs & Local Executable Paths */}
+      <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 space-y-3">
+        <div className="flex items-center gap-2">
+          <Cpu className="w-4 h-4 text-indigo-600" />
+          <div>
+            <h3 className="font-semibold text-sm">Engineering Programs &amp; Local Executable Paths</h3>
+            <p className="text-xs text-slate-500">
+              Assign optional local <code className="font-mono">.exe</code> paths once (e.g. ANSYS Maxwell, SolidWorks, MATLAB) so any project can launch them directly offline.
+            </p>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-12 gap-2 text-xs">
+          <input
+            value={newProgName}
+            onChange={(e) => setNewProgName(e.target.value)}
+            placeholder="Program name (e.g. ANSYS Maxwell)"
+            className="sm:col-span-4 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800"
+          />
+          <input
+            value={newProgExe}
+            onChange={(e) => setNewProgExe(e.target.value)}
+            placeholder="Optional .exe path (leave blank to use Windows default app)"
+            className="sm:col-span-6 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-mono text-[11px]"
+          />
+          <button
+            type="button"
+            onClick={() => {
+              const name = newProgName.trim();
+              if (!name) return;
+              const existing: ProgramPreset[] = appSettings.programs || [];
+              const filtered = existing.filter((p) => p.name.toLowerCase() !== name.toLowerCase());
+              updateAppSettings({
+                ...appSettings,
+                programs: [...filtered, { name, executablePath: newProgExe.trim() }],
+              });
+              setNewProgName('');
+              setNewProgExe('');
+            }}
+            className="sm:col-span-2 inline-flex items-center justify-center gap-1 px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-medium"
+          >
+            <Plus className="w-3.5 h-3.5" /> Add
+          </button>
+        </div>
+
+        <div className="divide-y divide-slate-100 dark:divide-slate-800 rounded-xl border border-slate-200 dark:border-slate-800">
+          {(appSettings.programs || []).map((prog, idx) => (
+            <div key={prog.name} className="px-3 py-2 flex flex-wrap sm:flex-nowrap items-center gap-2 text-xs">
+              <span className="font-medium w-40 shrink-0 truncate">{prog.name}</span>
+              <input
+                value={prog.executablePath || ''}
+                onChange={(e) => {
+                  const next = [...(appSettings.programs || [])];
+                  next[idx] = { ...prog, executablePath: e.target.value };
+                  updateAppSettings({ ...appSettings, programs: next });
+                }}
+                placeholder="OS default app (or paste C:\Program Files\...\app.exe)"
+                className="flex-1 min-w-0 px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-mono text-[11px]"
+              />
+              <button
+                type="button"
+                onClick={() =>
+                  updateAppSettings({
+                    ...appSettings,
+                    programs: (appSettings.programs || []).filter((_, i) => i !== idx),
+                  })
+                }
+                className="p-1 rounded hover:bg-red-50 dark:hover:bg-red-950/40 text-slate-400 hover:text-red-600"
+                title="Remove program"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          ))}
+        </div>
       </div>
     </div>
   );
