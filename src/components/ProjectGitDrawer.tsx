@@ -151,6 +151,37 @@ export const ProjectGitDrawer: React.FC<Props> = ({ projectId, onClose }) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [project?.id]);
 
+  const statusByPath = useMemo(() => {
+    const m = new Map<string, string>();
+    for (const fs of gitStatus?.fileStatuses || []) {
+      m.set(fs.path, fs.status);
+    }
+    return m;
+  }, [gitStatus]);
+
+  const displayedFiles = useMemo(() => {
+    const q = fileFilter.trim().toLowerCase();
+    const map = new Map<string, LocalFolderFile>();
+    for (const f of folderFiles) map.set(f.path, f);
+    for (const t of trackedFiles) {
+      if (!map.has(t)) map.set(t, { path: t, size: 0, mtime: '' });
+    }
+    let list = Array.from(map.values());
+    if (!showAllFiles) {
+      list = list.filter((f) => trackedFiles.includes(f.path));
+    }
+    if (q) {
+      list = list.filter((f) => f.path.toLowerCase().includes(q));
+    }
+    list.sort((a, b) => {
+      const aT = trackedFiles.includes(a.path) ? 0 : 1;
+      const bT = trackedFiles.includes(b.path) ? 0 : 1;
+      if (aT !== bT) return aT - bT;
+      return a.path.localeCompare(b.path);
+    });
+    return list;
+  }, [folderFiles, trackedFiles, fileFilter, showAllFiles]);
+
   if (!project) return null;
 
   const saveConfigToProject = (
@@ -389,37 +420,6 @@ export const ProjectGitDrawer: React.FC<Props> = ({ projectId, onClose }) => {
       notify(`Restore failed: ${String(err)}`, 'err');
     }
   };
-
-  const statusByPath = useMemo(() => {
-    const m = new Map<string, string>();
-    for (const fs of gitStatus?.fileStatuses || []) {
-      m.set(fs.path, fs.status);
-    }
-    return m;
-  }, [gitStatus]);
-
-  const displayedFiles = useMemo(() => {
-    const q = fileFilter.trim().toLowerCase();
-    const map = new Map<string, LocalFolderFile>();
-    for (const f of folderFiles) map.set(f.path, f);
-    for (const t of trackedFiles) {
-      if (!map.has(t)) map.set(t, { path: t, size: 0, mtime: '' });
-    }
-    let list = Array.from(map.values());
-    if (!showAllFiles) {
-      list = list.filter((f) => trackedFiles.includes(f.path));
-    }
-    if (q) {
-      list = list.filter((f) => f.path.toLowerCase().includes(q));
-    }
-    list.sort((a, b) => {
-      const aT = trackedFiles.includes(a.path) ? 0 : 1;
-      const bT = trackedFiles.includes(b.path) ? 0 : 1;
-      if (aT !== bT) return aT - bT;
-      return a.path.localeCompare(b.path);
-    });
-    return list;
-  }, [folderFiles, trackedFiles, fileFilter, showAllFiles]);
 
   const changedTrackedCount = (gitStatus?.fileStatuses || []).filter(
     (f) => f.status !== 'clean'
