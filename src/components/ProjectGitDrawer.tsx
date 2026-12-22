@@ -36,7 +36,6 @@ import {
   listFolderFiles,
   openFolderInTool,
   openLocalFolder,
-  pickLocalFolder,
   restoreFilesFromVersion,
   suggestNextVersion,
   type LocalBridgeHealth,
@@ -44,6 +43,7 @@ import {
   type LocalFolderTool,
   type LocalGitStatusResponse,
 } from '../utils/localGitApi';
+import { LocalFolderPickerModal } from './LocalFolderPickerModal';
 
 interface Props {
   projectId: number | null;
@@ -91,6 +91,7 @@ export const ProjectGitDrawer: React.FC<Props> = ({ projectId, onClose }) => {
 
   const [expandedHash, setExpandedHash] = useState<string | null>(null);
   const [commitFilesMap, setCommitFilesMap] = useState<Record<string, { status: string; path: string }[]>>({});
+  const [folderPickerOpen, setFolderPickerOpen] = useState(false);
 
   const programs = appSettings.programs || [];
 
@@ -198,24 +199,19 @@ export const ProjectGitDrawer: React.FC<Props> = ({ projectId, onClose }) => {
     });
   };
 
-  const handlePickFolder = async () => {
+  const handlePickFolder = () => {
     if (!bridge) {
       notify('Local server not running. Start TaskFollowUp via Start-TaskFollowUp.bat to browse folders.', 'err');
       return;
     }
-    try {
-      const res = await pickLocalFolder();
-      if (res.ok && res.folderPath) {
-        setFolderPath(res.folderPath);
-        saveConfigToProject({ folderPath: res.folderPath });
-        await handleScanFiles(res.folderPath);
-        await refreshBridgeAndStatus(res.folderPath, trackedFiles);
-      } else if (res.msg) {
-        notify(res.msg, 'info');
-      }
-    } catch (err) {
-      notify(`Could not open folder picker: ${String(err)}`, 'err');
-    }
+    setFolderPickerOpen(true);
+  };
+
+  const handleFolderSelected = async (selectedPath: string) => {
+    setFolderPath(selectedPath);
+    saveConfigToProject({ folderPath: selectedPath });
+    await handleScanFiles(selectedPath);
+    await refreshBridgeAndStatus(selectedPath, trackedFiles);
   };
 
   const handleScanFiles = async (overrideFolder?: string) => {
@@ -941,6 +937,13 @@ export const ProjectGitDrawer: React.FC<Props> = ({ projectId, onClose }) => {
           </button>
         </div>
       </div>
+
+      <LocalFolderPickerModal
+        open={folderPickerOpen}
+        initialPath={folderPath}
+        onSelect={handleFolderSelected}
+        onClose={() => setFolderPickerOpen(false)}
+      />
     </div>
   );
 };

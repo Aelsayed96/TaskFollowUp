@@ -298,18 +298,81 @@ async function getProjectGitStatus(folderPath, trackedFiles = []) {
   };
 }
 
+function listLocalDirectories(dirPath) {
+  const raw = String(dirPath || '').trim();
+  if (!raw) {
+    const entries = [];
+    if (process.platform === 'win32') {
+      for (let code = 65; code <= 90; code++) {
+        const drive = `${String.fromCharCode(code)}:\\`;
+        try {
+          if (fs.existsSync(drive)) {
+            entries.push({ name: drive, path: drive });
+          }
+        } catch {
+          // ignore inaccessible drive
+        }
+      }
+    } else {
+      entries.push({ name: '/', path: '/' });
+      entries.push({ name: os.homedir(), path: os.homedir() });
+    }
+    return {
+      ok: true,
+      currentPath: '',
+      parentPath: '',
+      homePath: os.homedir(),
+      dirs: entries,
+    };
+  }
+
+  const resolved = assertFolderExists(raw);
+  const parsed = path.parse(resolved);
+  const parentPath = resolved === parsed.root ? '' : path.dirname(resolved);
+  const dirs = [];
+  try {
+    const items = fs.readdirSync(resolved, { withFileTypes: true });
+    for (const item of items) {
+      if (!item.isDirectory()) continue;
+      if (item.name.startsWith('.') || item.name === '$RECYCLE.BIN' || item.name === 'System Volume Information') {
+        continue;
+      }
+      dirs.push({
+        name: item.name,
+        path: path.join(resolved, item.name),
+      });
+    }
+    dirs.sort((a, b) => a.name.localeCompare(b.name));
+  } catch (err) {
+    throw new Error(`Cannot read folder "${resolved}": ${err?.message || err}`);
+  }
+
+  return {
+    ok: true,
+    currentPath: resolved,
+    parentPath,
+    homePath: os.homedir(),
+    dirs,
+  };
+}
+
 async function pickFolderNative() {
   if (process.platform === 'win32') {
     const psScript = [
       'Add-Type -AssemblyName System.Windows.Forms',
+      '$owner = New-Object System.Windows.Forms.Form',
+      '$owner.TopMost = $true',
+      '$owner.StartPosition = [System.Windows.Forms.FormStartPosition]::CenterScreen',
       '$dlg = New-Object System.Windows.Forms.FolderBrowserDialog',
       '$dlg.Description = "Select Project Folder"',
-      '$dlg.UseDescriptionForTitle = $true',
-      'if ($dlg.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) { Write-Output $dlg.SelectedPath }',
+      '$dlg.ShowNewFolderButton = $true',
+      '$res = $dlg.ShowDialog($owner)',
+      '$owner.Dispose()',
+      'if ($res -eq [System.Windows.Forms.DialogResult]::OK) { Write-Output $dlg.SelectedPath }',
     ].join('; ');
     try {
       const { stdout } = await execFileAsync('powershell.exe', ['-NoProfile', '-STA', '-Command', psScript], {
-        windowsHide: false,
+        windowsHide: true,
         timeout: 120000,
       });
       return { ok: true, folderPath: stdout.trim() };
@@ -319,7 +382,7 @@ async function pickFolderNative() {
   }
   return {
     ok: false,
-    msg: 'Native folder picker is supported on Windows. Please type or paste the full folder path.',
+    msg: 'Native folder picker is supported on Windows. Please use the in-app folder browser or paste the path.',
   };
 }
 
@@ -548,6 +611,12 @@ export async function handleLocalApiRequest(req, res) {
 
     if (req.method === 'POST' && route === 'pick-folder') {
       sendJson(res, 200, await pickFolderNative());
+      return true;
+    }
+
+    if (req.method === 'POST' && route === 'list-dirs') {
+      const body = await readJsonBody(req);
+      sendJson(res, 200, listLocalDirectories(body.dirPath));
       return true;
     }
 

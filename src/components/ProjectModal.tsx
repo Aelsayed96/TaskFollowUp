@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Trash2, X } from 'lucide-react';
 import type { ProjectItem } from '../types';
 import { useAppStore } from '../store/useAppStore';
+import { LocalFolderPickerModal } from './LocalFolderPickerModal';
 
 interface Props {
   open: boolean;
@@ -26,6 +27,7 @@ const EMPTY: Omit<ProjectItem, 'id'> = {
 export const ProjectModal: React.FC<Props> = ({ open, initial, onClose }) => {
   const { upsertProject, deleteProject, appSettings } = useAppStore();
   const [form, setForm] = useState<Omit<ProjectItem, 'id'> & { id?: number }>(EMPTY);
+  const [folderPickerOpen, setFolderPickerOpen] = useState(false);
 
   useEffect(() => {
     if (open) setForm(initial ? { ...EMPTY, ...initial } : { ...EMPTY });
@@ -155,12 +157,21 @@ export const ProjectModal: React.FC<Props> = ({ open, initial, onClose }) => {
             </div>
             <label className="block">
               <span className="text-xs font-medium text-slate-500">Project Folder Path (Local PC)</span>
-              <input
-                value={form.folderPath || ''}
-                onChange={(e) => setForm({ ...form, folderPath: e.target.value })}
-                placeholder="e.g. D:\Engineering\BLDC_StandFan"
-                className="mt-1 w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-mono text-xs"
-              />
+              <div className="mt-1 flex gap-1.5">
+                <input
+                  value={form.folderPath || ''}
+                  onChange={(e) => setForm({ ...form, folderPath: e.target.value })}
+                  placeholder="e.g. D:\Engineering\BLDC_StandFan"
+                  className="flex-1 min-w-0 px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-mono text-xs"
+                />
+                <button
+                  type="button"
+                  onClick={() => setFolderPickerOpen(true)}
+                  className="px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-xs font-medium shrink-0"
+                >
+                  Browse
+                </button>
+              </div>
             </label>
             <div className="grid grid-cols-2 gap-3">
               <label className="block">
@@ -214,6 +225,13 @@ export const ProjectModal: React.FC<Props> = ({ open, initial, onClose }) => {
           </div>
         </div>
       </form>
+
+      <LocalFolderPickerModal
+        open={folderPickerOpen}
+        initialPath={form.folderPath || ''}
+        onSelect={(folderPath) => setForm((prev) => ({ ...prev, folderPath }))}
+        onClose={() => setFolderPickerOpen(false)}
+      />
     </div>
   );
 };

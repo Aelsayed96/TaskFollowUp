@@ -68,6 +68,22 @@ export async function pickLocalFolder(): Promise<{ ok: boolean; folderPath?: str
   return postJson('pick-folder', {});
 }
 
+export interface LocalDirEntry {
+  name: string;
+  path: string;
+}
+
+export async function listLocalDirs(dirPath = ''): Promise<{
+  ok: boolean;
+  currentPath?: string;
+  parentPath?: string;
+  homePath?: string;
+  dirs?: LocalDirEntry[];
+  msg?: string;
+}> {
+  return postJson('list-dirs', { dirPath });
+}
+
 export async function listFolderFiles(
   folderPath: string,
   options?: { maxDepth?: number; includeHidden?: boolean }
